@@ -1,0 +1,1 @@
+Its icons, palette and file kinds now shared with the other Dex apps' Open and Save dialog.

@@ -52,6 +52,8 @@ lzma-rust2 = { version = "0.25", features = ["xz"] }
 calamine = "0.38"
 quick-xml = "0.42"
 craft-android = { path = "../../craft-android/crates/craft-android" }
+# The files UI the Dex apps share: file icons, palette and file kinds (moved there from here).
+craft-files = { path = "../../craft-android/crates/craft-files" }
 
 suppaftp = { version = "12", optional = true, default-features = false, features = ["rustls-ring"] }
 ureq = { version = "3", optional = true }

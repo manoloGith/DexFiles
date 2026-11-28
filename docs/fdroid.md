@@ -156,8 +156,8 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 0.2.5
-CurrentVersionCode: 7
+CurrentVersion: 0.2.6
+CurrentVersionCode: 8
 ```
 
 **Comprobado:** con esas opciones (`-Pdexfiles.abis=arm64-v8a -Pdexfiles.unsigned=true`, sin

@@ -19,6 +19,8 @@ pub fn set_language(choice: crate::settings::Language) {
         }
     };
     LANG.store(lang, Ordering::Relaxed);
+    // The shared files UI (craft-files: sizes, dates, file kinds) follows the same choice.
+    craft_files::i18n::set_spanish(Some(lang == ES));
 }
 
 pub fn is_spanish() -> bool {

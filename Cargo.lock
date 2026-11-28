@@ -1187,12 +1187,24 @@ name = "craft-android"
 version = "0.1.0"
 dependencies = [
  "android_logger",
+ "craft-files",
  "eframe",
  "egui",
  "jni",
  "log",
  "serde_json",
  "winit",
+]
+
+[[package]]
+name = "craft-files"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "egui",
+ "fs4",
+ "log",
+ "serde",
 ]
 
 [[package]]
@@ -1448,13 +1460,14 @@ dependencies = [
 
 [[package]]
 name = "dexfiles"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "base64 0.22.1",
  "bzip2",
  "calamine",
  "chrono",
  "craft-android",
+ "craft-files",
  "eframe",
  "egui",
  "flate2",
