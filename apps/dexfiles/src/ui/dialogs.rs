@@ -937,10 +937,18 @@ fn server_dialog(
                 if before != server.kind && server.port == before.default_port() {
                     server.port = server.kind.default_port();
                 }
+                // A vault's password is only remembered if the user asks.
+                if before != server.kind && is_new {
+                    server.remember_password = server.kind != ServerKind::Vault;
+                }
                 ui.end_row();
                 ui.label(t("server_name"));
                 ui.add(egui::TextEdit::singleline(&mut server.name).hint_text(t("optional")));
                 ui.end_row();
+                if server.kind.is_cloud() {
+                    cloud_rows(app, ui, server, show_password);
+                    return;
+                }
                 ui.label(t("host"));
                 ui.horizontal(|ui| {
                     ui.add(
@@ -1013,8 +1021,13 @@ fn server_dialog(
         if server.remember_password && !server.password.is_empty() {
             ui.small(RichText::new(t("password_stored_note")).color(theme::palette(app.dark).weak));
         }
+        let ready = match server.kind {
+            ServerKind::GoogleDrive => !server.cloud_tokens.is_empty(),
+            ServerKind::Vault => server.base_server.is_some() && !server.share.trim().is_empty(),
+            _ => !server.host.trim().is_empty(),
+        };
         let (ok, cancel) = buttons(ui, t("save_connect"), false);
-        if ok && !server.host.trim().is_empty() {
+        if ok && ready {
             server.host = server.host.trim().to_owned();
             if !server.remember_password && !server.password.is_empty() {
                 vfs::servers::set_session_password(server.id, server.password.clone());
@@ -1032,6 +1045,140 @@ fn server_dialog(
         }
     });
     keep && !close
+}
+
+/// The rows of a Google Drive (sign in with Google) or a vault (which Drive, which folder, its
+/// password).
+fn cloud_rows(app: &mut App, ui: &mut egui::Ui, server: &mut Server, show_password: &mut bool) {
+    match server.kind {
+        ServerKind::GoogleDrive => {
+            #[cfg(feature = "cloud")]
+            if let Some(result) = vfs::cloud::sign_in_result(server.id) {
+                match result {
+                    Ok(signed) => {
+                        server.cloud_tokens = signed.tokens;
+                        server.host = signed.email;
+                        app.say(t("google_signed_in"));
+                    }
+                    Err(e) => app.say(tf("google_sign_in_failed", e)),
+                }
+            }
+            ui.label(t("google_account"));
+            ui.vertical(|ui| {
+                if server.cloud_tokens.is_empty() {
+                    ui.label(
+                        RichText::new(t("google_not_signed_in"))
+                            .color(theme::palette(app.dark).weak),
+                    );
+                } else {
+                    ui.label(if server.host.is_empty() {
+                        "Google"
+                    } else {
+                        &server.host
+                    });
+                }
+                #[cfg(feature = "cloud")]
+                if vfs::cloud::signing_in(server.id) {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        ui.label(t("google_waiting_browser"));
+                    });
+                    ui.ctx()
+                        .request_repaint_after(std::time::Duration::from_millis(300));
+                } else if ui
+                    .button(if server.cloud_tokens.is_empty() {
+                        t("google_sign_in")
+                    } else {
+                        t("google_sign_in_again")
+                    })
+                    .clicked()
+                {
+                    vfs::cloud::start_sign_in(server);
+                }
+                #[cfg(not(feature = "cloud"))]
+                ui.label(t("google_unsupported"));
+            });
+            ui.end_row();
+            ui.label("");
+            ui.checkbox(&mut server.full_drive, t("google_full_drive"));
+            ui.end_row();
+            #[cfg(feature = "cloud")]
+            let open_client = !vfs::cloud::has_built_in_client() || !server.client_id.is_empty();
+            #[cfg(not(feature = "cloud"))]
+            let open_client = true;
+            ui.label("");
+            egui::CollapsingHeader::new(t("google_own_client"))
+                .default_open(open_client)
+                .show(ui, |ui| {
+                    ui.small(t("google_own_client_hint"));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut server.client_id)
+                            .hint_text("….apps.googleusercontent.com"),
+                    );
+                    ui.add(
+                        egui::TextEdit::singleline(&mut server.client_secret)
+                            .password(true)
+                            .hint_text(t("google_client_secret")),
+                    );
+                });
+            ui.end_row();
+        }
+        ServerKind::Vault => {
+            let drives: Vec<(ServerId, String)> = app
+                .settings
+                .servers
+                .iter()
+                .filter(|s| s.kind == ServerKind::GoogleDrive && s.id != server.id)
+                .map(|s| (s.id, s.display_name()))
+                .collect();
+            if server.base_server.is_none() {
+                server.base_server = drives.first().map(|d| d.0);
+            }
+            ui.label(t("vault_drive"));
+            if drives.is_empty() {
+                ui.label(
+                    RichText::new(t("vault_add_drive_first")).color(theme::palette(app.dark).weak),
+                );
+            } else {
+                let selected = drives
+                    .iter()
+                    .find(|d| Some(d.0) == server.base_server)
+                    .map(|d| d.1.clone())
+                    .unwrap_or_default();
+                egui::ComboBox::from_id_salt("vault-drive")
+                    .selected_text(selected)
+                    .show_ui(ui, |ui| {
+                        for (id, name) in &drives {
+                            ui.selectable_value(&mut server.base_server, Some(*id), name);
+                        }
+                    });
+            }
+            ui.end_row();
+            ui.label(t("vault_folder"));
+            ui.add(egui::TextEdit::singleline(&mut server.share).hint_text("/Bóveda"));
+            ui.end_row();
+            ui.label(t("password"));
+            ui.horizontal(|ui| {
+                ui.add(
+                    egui::TextEdit::singleline(&mut server.password)
+                        .password(!*show_password)
+                        .desired_width(220.0),
+                );
+                ui.checkbox(show_password, t("show"));
+            });
+            ui.end_row();
+            ui.label("");
+            ui.checkbox(&mut server.remember_password, t("remember_password"));
+            ui.end_row();
+            ui.label("");
+            ui.small(RichText::new(t("vault_note")).color(theme::palette(app.dark).weak));
+            ui.end_row();
+        }
+        _ => {}
+    }
+    ui.label(t("start_folder"));
+    ui.add(egui::TextEdit::singleline(&mut server.start_path).hint_text("/"));
+    ui.end_row();
 }
 
 /// A running job asks what to do with a name that is taken.

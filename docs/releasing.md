@@ -27,6 +27,8 @@ instalada. La clave **no está en el repositorio**: el workflow la lee de tres s
 | `DEXFILES_KEYSTORE_BASE64` | el archivo `.jks` en base64 (`base64 -w0 dexfiles-release.jks`) |
 | `DEXFILES_KEYSTORE_PASSWORD` | la contraseña del almacén (en un almacén PKCS12 es también la de la clave) |
 | `DEXFILES_KEY_ALIAS` | el alias de la clave (si no existe en el almacén, se usa su única clave) |
+| `DEXFILES_GOOGLE_CLIENT_ID` | opcional: el cliente OAuth de Google que lleva la app (docs/nube.md) |
+| `DEXFILES_GOOGLE_CLIENT_SECRET` | opcional: su secreto |
 
 **Una clave nueva:**
 

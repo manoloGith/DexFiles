@@ -86,6 +86,11 @@ jobs:
 
       - name: APK (arm64-v8a, with RAR)
         working-directory: apps/dexfiles/android
+        env:
+          # DexFiles' Google OAuth client, built into the app so people only have to sign in
+          # (docs/nube.md). Without these secrets each Google Drive asks for the user's own client.
+          DEXFILES_GOOGLE_CLIENT_ID: ${{ secrets.DEXFILES_GOOGLE_CLIENT_ID }}
+          DEXFILES_GOOGLE_CLIENT_SECRET: ${{ secrets.DEXFILES_GOOGLE_CLIENT_SECRET }}
         run: |
           ./gradlew --no-daemon assembleRelease -Pdexfiles.abis=arm64-v8a -Pdexfiles.features=rar \
             -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease

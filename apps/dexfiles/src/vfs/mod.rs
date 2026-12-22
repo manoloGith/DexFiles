@@ -3,6 +3,8 @@
 //! sleeping SD card), so the interface only calls them from worker threads.
 
 pub mod archive_fs;
+#[cfg(feature = "cloud")]
+pub mod cloud;
 pub mod local;
 #[cfg(feature = "network")]
 pub mod net;

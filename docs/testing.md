@@ -55,6 +55,15 @@ la CI, `dexfiles-debug-apk`); en las versiones publicadas no está.
 24. Abrir un `.apk`: la primera vez lleva a «Instalar apps desconocidas» de DexFiles; tras
     permitirlo, abrirlo otra vez muestra el instalador de Android.
 25. Móvil: teclado en pantalla en la búsqueda y al renombrar, el botón Atrás vuelve atrás, giro.
+26. Google Drive (docs/nube.md): Red ▸ Conectar ▸ Google Drive ▸ *Iniciar sesión con Google*;
+    aceptar en el navegador y volver a DexFiles: aparece tu dirección en *Cuenta*. Guardar:
+    se ve tu Drive. Crear una carpeta, subir una foto, abrirla, renombrarla, borrarla (va a la
+    papelera de Drive). Cerrar y abrir la app: sigue conectado sin volver a iniciar sesión.
+27. Bóveda cifrada: con una bóveda creada con cloudbridge (`cloudbridge vault create
+    drive:/Bóveda privado`), Red ▸ Conectar ▸ Bóveda cifrada, elegir el Drive, carpeta
+    `/Bóveda`, contraseña sin recordar. Se ven los nombres en claro; copiar un archivo dentro y
+    abrirlo. En el Drive normal (y en drive.google.com) la carpeta solo tiene nombres cifrados.
+    Una contraseña equivocada da error. Cerrar y abrir la app: vuelve a pedir la contraseña.
 
 ## Tests automáticos
 

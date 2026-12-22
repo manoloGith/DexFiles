@@ -355,3 +355,24 @@ one_extension	1 extension	1 extensión
 n_of_m_on	{} of {} on	{} de {} activadas
 apps_switch_hint	An extension can have several apps, but only one is on: switching one on switches the others off. “Change” adds another app and switches it on. With none on, double click opens the file with DexFiles’ viewers (or the system’s app).	Una extensión puede tener varias apps, pero solo una activada: al activar una se desactivan las demás. «Cambiar» añade otra app y la activa. Sin ninguna activada, el doble clic la abre con los visores de DexFiles (o con la app del sistema).
 apps_gone	Removed apps that are no longer installed: {}	Quitadas las apps que ya no están instaladas: {}
+google_account	Account	Cuenta
+google_client_missing	This build has no Google client: type your own in the Drive's settings (docs/nube.md).	Esta versión no trae cliente de Google: escribe el tuyo en los ajustes del Drive (docs/nube.md).
+google_client_secret	Client secret (if Google gave one)	Secreto del cliente (si Google te dio uno)
+google_full_drive	The whole Drive (otherwise only what DexFiles creates)	Todo Google Drive (si no, solo lo que cree DexFiles)
+google_no_refresh	Google gave no lasting access: remove DexFiles at myaccount.google.com/permissions and sign in again.	Google no ha dado un acceso duradero: quita DexFiles en myaccount.google.com/permissions y vuelve a iniciar sesión.
+google_not_signed_in	Not signed in yet	Aún sin iniciar sesión
+google_own_client	Your own Google client	Cliente de Google propio
+google_own_client_hint	A «Desktop app» OAuth client from Google Cloud Console (docs/nube.md).	Un cliente OAuth de tipo «App de escritorio» de Google Cloud Console (docs/nube.md).
+google_sign_in	Sign in with Google	Iniciar sesión con Google
+google_sign_in_again	Sign in again	Volver a iniciar sesión
+google_sign_in_failed	Google sign-in failed: {}	No se ha podido iniciar sesión en Google: {}
+google_sign_in_first	Sign in with Google first (edit this location).	Primero inicia sesión con Google (edita esta ubicación).
+google_signed_in	Signed in to Google	Sesión de Google iniciada
+google_unsupported	This build has no Google Drive support	Esta versión no tiene Google Drive
+google_waiting_browser	Finish in the browser…	Termina en el navegador…
+vault_add_drive_first	Add a Google Drive first	Primero añade un Google Drive
+vault_drive	Google Drive	Google Drive
+vault_folder	Vault folder	Carpeta de la bóveda
+vault_kind	Encrypted vault	Bóveda cifrada
+vault_no_drive	The vault's Google Drive is no longer saved.	El Google Drive de la bóveda ya no está guardado.
+vault_note	Names and contents are encrypted on this device; the password never leaves it. Vaults are created with cloudbridge.	Los nombres y el contenido se cifran en este dispositivo; la contraseña nunca sale de él. Las bóvedas se crean con cloudbridge.

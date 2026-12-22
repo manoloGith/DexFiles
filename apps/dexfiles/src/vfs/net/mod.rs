@@ -23,6 +23,9 @@ pub fn connect(server: &Server) -> io::Result<Arc<dyn Fs>> {
         ServerKind::Sftp => Arc::new(sftp::SftpFs::connect(server)?),
         ServerKind::Smb => Arc::new(smb::SmbFs::connect(server)?),
         ServerKind::WebDav | ServerKind::WebDavs => Arc::new(webdav::WebDavFs::connect(server)?),
+        ServerKind::GoogleDrive | ServerKind::Vault => {
+            return Err(super::other("cloud locations connect through vfs::cloud"));
+        }
     })
 }
 

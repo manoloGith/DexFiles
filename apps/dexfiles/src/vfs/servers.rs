@@ -20,10 +20,16 @@ pub enum ServerKind {
     Smb,
     WebDav,
     WebDavs,
+    /// Google Drive, through cloudbridge (signed in with Google; no host or password).
+    GoogleDrive,
+    /// A cloudbridge encrypted vault: a folder of a Google Drive, encrypted on the device.
+    Vault,
 }
 
 impl ServerKind {
-    pub const ALL: [ServerKind; 6] = [
+    pub const ALL: [ServerKind; 8] = [
+        ServerKind::GoogleDrive,
+        ServerKind::Vault,
         ServerKind::Sftp,
         ServerKind::Smb,
         ServerKind::WebDavs,
@@ -40,6 +46,8 @@ impl ServerKind {
             ServerKind::Smb => "smb",
             ServerKind::WebDav => "dav",
             ServerKind::WebDavs => "davs",
+            ServerKind::GoogleDrive => "gdrive",
+            ServerKind::Vault => "vault",
         }
     }
 
@@ -51,6 +59,8 @@ impl ServerKind {
             ServerKind::Smb => "SMB (Windows, Samba)",
             ServerKind::WebDav => "WebDAV (http)",
             ServerKind::WebDavs => "WebDAV (https)",
+            ServerKind::GoogleDrive => "Google Drive",
+            ServerKind::Vault => crate::i18n::t("vault_kind"),
         }
     }
 
@@ -60,8 +70,13 @@ impl ServerKind {
             ServerKind::Sftp => 22,
             ServerKind::Smb => 445,
             ServerKind::WebDav => 80,
-            ServerKind::WebDavs => 443,
+            ServerKind::WebDavs | ServerKind::GoogleDrive | ServerKind::Vault => 443,
         }
+    }
+
+    /// Cloud locations (cloudbridge): signed into, not reached by host and port.
+    pub fn is_cloud(self) -> bool {
+        matches!(self, ServerKind::GoogleDrive | ServerKind::Vault)
     }
 
     pub fn from_scheme(s: &str) -> Option<ServerKind> {
@@ -99,6 +114,24 @@ pub struct Server {
     /// SFTP: a private key file (OpenSSH or PEM); the password, if any, unlocks it.
     #[serde(default)]
     pub key_path: String,
+    /// Google Drive: the OAuth tokens (JSON), kept like a remembered password.
+    #[serde(default)]
+    pub cloud_tokens: String,
+    /// Google Drive: the user's own OAuth client, when the build has none (or they prefer theirs).
+    #[serde(default)]
+    pub client_id: String,
+    #[serde(default)]
+    pub client_secret: String,
+    /// Google Drive: the whole Drive (`true`) or only what DexFiles created.
+    #[serde(default = "yes")]
+    pub full_drive: bool,
+    /// Vault: the Google Drive it is in (its folder is `share`).
+    #[serde(default)]
+    pub base_server: Option<ServerId>,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Server {
@@ -116,12 +149,28 @@ impl Server {
             start_path: "/".to_owned(),
             accept_invalid_certs: false,
             key_path: String::new(),
+            cloud_tokens: String::new(),
+            client_id: String::new(),
+            client_secret: String::new(),
+            full_drive: true,
+            base_server: None,
         }
     }
 
     pub fn display_name(&self) -> String {
         if !self.name.trim().is_empty() {
             return self.name.clone();
+        }
+        match self.kind {
+            ServerKind::GoogleDrive if !self.host.is_empty() => {
+                return format!("Google Drive ({})", self.host);
+            }
+            ServerKind::GoogleDrive => return "Google Drive".to_owned(),
+            ServerKind::Vault => {
+                let folder = self.share.trim_matches('/');
+                return format!("{} {folder}", crate::i18n::t("vault_kind"));
+            }
+            _ => {}
         }
         if self.kind == ServerKind::Smb && !self.share.is_empty() {
             return format!("{} ({})", self.share, self.host);
@@ -142,7 +191,7 @@ impl Server {
             format!(":{}", self.port)
         };
         let share = match self.kind {
-            ServerKind::Smb | ServerKind::WebDav | ServerKind::WebDavs
+            ServerKind::Smb | ServerKind::WebDav | ServerKind::WebDavs | ServerKind::Vault
                 if !self.share.is_empty() =>
             {
                 format!("/{}", self.share.trim_matches('/'))
@@ -286,7 +335,8 @@ pub fn set_session_password(id: ServerId, password: String) {
 /// Whether connecting needs a password the app doesn't have.
 pub fn needs_password(id: ServerId) -> bool {
     let Some(s) = server(id) else { return false };
-    if s.remember_password || s.user.is_empty() {
+    // A vault always has a password; other servers without a user need none.
+    if s.remember_password || (s.user.is_empty() && s.kind != ServerKind::Vault) {
         return false;
     }
     !SESSION_PASSWORDS
@@ -345,7 +395,21 @@ pub fn connection(id: ServerId) -> io::Result<Arc<dyn Fs>> {
 
 #[cfg(feature = "network")]
 fn connect(server: &Server) -> io::Result<Arc<dyn Fs>> {
+    if server.kind.is_cloud() {
+        return connect_cloud(server);
+    }
     super::net::connect(server)
+}
+
+#[cfg(feature = "cloud")]
+fn connect_cloud(server: &Server) -> io::Result<Arc<dyn Fs>> {
+    log::info!("dexfiles: opening {:?}", server.kind);
+    super::cloud::connect(server)
+}
+
+#[cfg(all(feature = "network", not(feature = "cloud")))]
+fn connect_cloud(_server: &Server) -> io::Result<Arc<dyn Fs>> {
+    Err(super::other("this build has no Google Drive support"))
 }
 
 #[cfg(not(feature = "network"))]

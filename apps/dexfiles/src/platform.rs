@@ -185,6 +185,30 @@ fn open_desktop(path: &Path) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Open a web page in the system browser (Google's sign-in page).
+pub fn open_url(url: &str) -> Result<(), String> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err("only web links are opened".to_owned());
+    }
+    #[cfg(target_os = "android")]
+    {
+        craft_android::android::desktop::open_url(url);
+        Ok(())
+    }
+    #[cfg(all(not(target_os = "android"), feature = "desktop"))]
+    {
+        open::that_detached(url).map_err(|e| e.to_string())
+    }
+    #[cfg(all(not(target_os = "android"), not(feature = "desktop")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(url)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+}
+
 /// Share local files with another app (`email`: only mail apps, as attachments).
 pub fn share(paths: &[PathBuf], email: bool) -> Result<(), String> {
     #[cfg(target_os = "android")]
